@@ -28,8 +28,9 @@ class ShaderGlslangTests(unittest.TestCase):
             f = root / "stage.frag"
             v.write_text(convert_text(vertex, "vertex"), encoding="utf-8")
             f.write_text(convert_text(fragment, "fragment"), encoding="utf-8")
-            subprocess.run([tool, "-S", "vert", str(v)], check=True, capture_output=True, text=True)
-            subprocess.run([tool, "-S", "frag", str(f)], check=True, capture_output=True, text=True)
+            for stage, path in (("vert", v), ("frag", f)):
+                result = subprocess.run([tool, "-S", stage, str(path)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":
