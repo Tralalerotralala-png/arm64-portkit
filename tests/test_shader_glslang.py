@@ -20,8 +20,8 @@ class ShaderGlslangTests(unittest.TestCase):
             if os.environ.get("PORTKIT_REQUIRE_GLSLANG") == "1":
                 self.fail("glslangValidator is required for this gate")
             self.skipTest("glslangValidator is not installed")
-        vertex = "#version 300 es\nprecision highp float; layout(location=0) in vec3 a_position; void main(){gl_Position=vec4(a_position,1.0);}\n"
-        fragment = "#version 300 es\nprecision highp float; uniform sampler2D tex2d; out vec4 fragColor; void main(){fragColor=texture(tex2d,vec2(0.5));}\n"
+        vertex = "precision highp float; layout(location=0) in vec3 a_position; void main(){gl_Position=vec4(a_position,1.0);}\n"
+        fragment = "precision highp float; uniform sampler2D tex2d; out vec4 fragColor; void main(){fragColor=texture(tex2d,vec2(0.5));}\n"
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             v = root / "stage.vert"
