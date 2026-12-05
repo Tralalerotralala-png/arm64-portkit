@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic-only repository; no inline secret bypasses are permitted."
+paths = ["^tests/fixtures/", "^examples/fixtures/"]
+

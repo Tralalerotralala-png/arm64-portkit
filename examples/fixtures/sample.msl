@@ -1,0 +1,4 @@
+fragment float4 shade(texture2d tex, sampler2d samp, float2 uv) {
+    return tex.sample(samp, uv);
+}
+

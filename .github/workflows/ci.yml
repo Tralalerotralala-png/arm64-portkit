@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run synthetic tests with non-zero discovery gate
+        run: python tests/run_tests.py
+      - name: Hygiene gate
+        run: python -m arm64_portkit.cli hygiene .
+      - name: C++17 header compile check
+        shell: bash
+        run: |
+          set -euo pipefail
+          compiler="${CXX:-}"
+          if [[ -z "$compiler" ]]; then compiler="$(command -v clang++ || command -v g++)"; fi
+          "$compiler" -std=c++17 -Wall -Wextra -Werror tests/test_cpp_headers.cpp -o build-header-check
+          ./build-header-check
+      - name: Optional gitleaks gate
+        shell: bash
+        run: |
+          if command -v gitleaks >/dev/null 2>&1; then
+            gitleaks detect --no-banner --redact --ignore-gitleaks-allow --exit-code 1
+          else
+            echo "gitleaks not installed on this runner; local hygiene gate remains active"
+          fi
+
