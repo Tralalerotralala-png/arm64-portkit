@@ -11,7 +11,12 @@ def scan_tree(root: Path) -> dict:
     violations: list[str] = []
     folded: set[str] = set()
     for path in root.rglob("*"):
-        if ".git" in path.parts or not path.is_file():
+        if ".git" in path.parts:
+            continue
+        if path.is_symlink():
+            violations.append(f"symlink:{path.relative_to(root).as_posix()}")
+            continue
+        if not path.is_file():
             continue
         rel = path.relative_to(root).as_posix()
         if rel.casefold() in folded:

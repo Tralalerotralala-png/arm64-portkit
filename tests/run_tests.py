@@ -11,6 +11,7 @@ def main() -> int:
     count = suite.countTestCases()
     if count == 0:
         raise SystemExit("no tests discovered")
+    print(f"PORTKIT_TEST_COUNT={count}")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 

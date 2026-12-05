@@ -17,8 +17,8 @@ for CI and independent review.
 ## Key Design Decisions & Trade-offs
 
 Streaming avoids allocating multi-gigabyte packages. Static checks are cheap and
-repeatable, while optional readelf/zipalign integrations provide deeper target
-checks without becoming mandatory dependencies.
+repeatable, while CI installs and invokes `llvm-readelf`, GLSL validation, and
+the native compiler as mandatory gates.
 
 ## How to Adapt to Your Project
 

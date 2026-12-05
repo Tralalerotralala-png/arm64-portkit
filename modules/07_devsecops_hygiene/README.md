@@ -8,11 +8,11 @@ secret-allow comments can leak through an otherwise clean source release.
 ## How It Works (Mechanism & Architecture)
 
 ```text
-tracked tree -> path/content scanner -> gitleaks/trufflehog (optional) -> gate
+tracked tree -> path/content scanner -> gitleaks/full-history audit -> gate
 ```
 
 The scanner fails closed on forbidden extensions and sensitive path patterns;
-external scanners remain opt-in integrations for CI.
+CI installs the pinned external scanner and fails closed if it cannot run.
 
 ## Key Design Decisions & Trade-offs
 

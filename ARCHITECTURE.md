@@ -26,6 +26,18 @@ shader translator fails closed; GLES guards restore guest state; Android UX
 templates protect saves and route changes; auditors operate on streams; and
 hygiene checks run before a publicization step.
 
+## Pick what you need
+
+| Need | Module | Entry points |
+| --- | --- | --- |
+| Validate an owner-supplied archive | 01 Clean-room builders | `cleanroom`, provider protocol |
+| Lower ARM64 exclusives and ABI values | 02 ARM64 runtime | `exclusive_monitor.hpp`, `llsc_rewriter.py` |
+| Convert reviewed shader subsets | 03 MSL to GLES | `convert_text`, `convert_compute_text` |
+| Isolate GLES state and resolve copies | 04 GLES host guards | header-only guards and probes |
+| Handle payload, audio, input, display | 05 Android UX | Java templates and Python cores |
+| Build a deterministic DAG and audit outputs | 06 Build/verify/QA | `pipeline.py`, `qa.py` |
+| Scan before publicization | 07 DevSecOps hygiene | CLI scanner and verifier protocol |
+
 ## Design boundaries
 
 - Core Python uses only the standard library and never performs network access.

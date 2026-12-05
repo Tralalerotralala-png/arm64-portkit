@@ -68,6 +68,6 @@ class CoreTests(unittest.TestCase):
     def test_synthetic_elf_audit(self):
         with tempfile.TemporaryDirectory() as td:
             fixture = Path(td) / "elf.json"
-            fixture.write_text('{"arch":"aarch64","pt_load_alignments":[4096,16384]}', encoding="utf-8")
+            fixture.write_text('{"arch":"aarch64","pt_load_alignments":[4096,16384],"gnu_relro":true,"dt_needed":["libc.so"]}', encoding="utf-8")
             self.assertEqual(audit_elf_fixture(fixture)["status"], "ok")
 
