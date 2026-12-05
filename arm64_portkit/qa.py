@@ -44,7 +44,7 @@ def audit_apk_payload(path: Path) -> dict:
 
 
 def audit_zip_members(path: Path, *, require_classic_zip: bool = False,
-                      require_zip64: bool = False) -> dict:
+                      require_zip64: bool = False, require_alignment: int | None = None) -> dict:
     """Audit ZIP member names and compression without extracting the archive."""
     with zipfile.ZipFile(path) as archive:
         infos = archive.infolist()
@@ -59,7 +59,25 @@ def audit_zip_members(path: Path, *, require_classic_zip: bool = False,
         for info in infos:
             if info.filename.startswith("/") or ".." in Path(info.filename).parts:
                 raise ValueError("unsafe ZIP member path")
+            if require_alignment and info.header_offset % require_alignment:
+                raise ValueError("ZIP member header is not aligned")
     return {"status": "ok", "members": len(names), "zip64": zip64}
+
+
+def audit_classic_zip(path: Path, *, alignment: int = 4) -> dict:
+    """Require a classic (non-Zip64) archive and aligned local-file headers."""
+    try:
+        result = audit_zip_members(path, require_classic_zip=True, require_alignment=alignment)
+    except (zipfile.LargeZipFile, ValueError) as exc:
+        raise ValueError(str(exc)) from exc
+    return {**result, "classic_zip": True, "alignment": alignment}
+
+
+def adb_receipt(package: str, events: list[dict]) -> dict:
+    """Normalize ADB QA events while intentionally discarding serial numbers."""
+    return {"status": "ok", "package": Path(package).name,
+            "events": [{"name": str(e.get("name", "")), "status": str(e.get("status", ""))} for e in events],
+            "serial": "REDACTED"}
 
 
 def qa_receipt(package: str, expected_sha256: str, window_seconds: int) -> dict:

@@ -4,6 +4,12 @@
 #include "../modules/04_gles3_host_guards/include/context_isolation.hpp"
 #include "../modules/04_gles3_host_guards/include/gl_trace.hpp"
 #include "../modules/04_gles3_host_guards/include/mipmap_completeness_guard.hpp"
+#include "../modules/04_gles3_host_guards/include/color_source_blit.h"
+#include "../modules/04_gles3_host_guards/include/mipmap_guard.h"
+#include "../modules/04_gles3_host_guards/include/stencil_scope.h"
+#include "../modules/04_gles3_host_guards/include/uniform_tracker.h"
+#include "../modules/04_gles3_host_guards/include/gl_trace.h"
+#include "../modules/04_gles3_host_guards/include/vao_isolation.h"
 #include "../modules/04_gles3_host_guards/include/stencil_scope.hpp"
 #include "../modules/04_gles3_host_guards/include/uniform_tracker.hpp"
 #include <cassert>
@@ -21,6 +27,7 @@ int main() {
   portkit::gles_guard::uniform_tracker tracker;
   tracker.remember(1, 2, 3);
   assert(tracker.size(1, 2) == 3);
+  assert(portkit::gles_guard::ToGlBool(true) == 1);
   return 0;
 }
 

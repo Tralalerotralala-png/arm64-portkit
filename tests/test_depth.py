@@ -10,8 +10,8 @@ import zipfile
 
 from arm64_portkit.cleanroom import PolicyError, inspect_archive, load_policy
 from arm64_portkit.hygiene import scan_tree
-from arm64_portkit.qa import audit_apk_payload, audit_zip_members, qa_receipt
-from arm64_portkit.shaders import ShaderError, convert_compute_text, convert_text
+from arm64_portkit.qa import adb_receipt, audit_apk_payload, audit_classic_zip, audit_zip_members, qa_receipt
+from arm64_portkit.shaders import ShaderError, convert_compute_text, convert_pair, convert_text
 from arm64_portkit.modules_05_android_runtime_ux import stamp_payload
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "modules/02_arm64_recomp_rt"))
@@ -19,6 +19,8 @@ import llsc_rewriter  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "modules/01_cleanroom_builders"))
 import provider_protocol  # noqa: E402
 import pyinstaller_audit  # noqa: E402
+import macho  # noqa: E402
+import manifest  # noqa: E402
 
 
 class DepthTests(unittest.TestCase):
@@ -84,13 +86,25 @@ class DepthTests(unittest.TestCase):
     def test_shader_stage_validation(self):
         with self.assertRaises(ShaderError): convert_text("float4 x;", "compute")
 
+    def test_shader_hlslcc_rules(self):
+        source = "#define UNITY_LOCATION(x)\nthread float4 main(){ return _sel(true, float4(1), float4(0)); }"
+        out = convert_text(source, "vertex")
+        self.assertNotIn("UNITY_LOCATION", out); self.assertNotIn("thread float", out)
+        self.assertIn("portkit_sel", out); self.assertIn("isnan", out); self.assertIn("portkit_unflip_y", out)
+
+    def test_shader_pair_is_all_or_nothing(self):
+        vertex, fragment = convert_pair("float4 v;", "float4 f;")
+        self.assertIn("#version 300 es", vertex); self.assertIn("#version 300 es", fragment)
+        with self.assertRaises(ShaderError): convert_pair("unsupported", "float4 f;")
+
     def test_shader_fail_closed(self):
         for source in ("unsupported intrinsic", "asm(foo)", "raytracing()"):
             with self.assertRaises(ShaderError): convert_text(source)
 
     def test_compute_rules(self):
-        out = convert_compute_text("kernel void main(){ thread_position_in_grid; threadgroup_barrier(); }")
+        out = convert_compute_text("kernel void main(){ thread_position_in_grid; threadgroup_barrier(mem_flags); atomicSub(x, y); bitfieldInsert(a,b,c,d); }")
         self.assertIn("#version 310 es", out); self.assertIn("gl_GlobalInvocationID", out); self.assertIn("barrier", out)
+        self.assertIn("memoryBarrierShared", out); self.assertIn("atomicAdd", out); self.assertIn("bitfieldInsert(a, b, d, c)", out)
 
     def test_llsc_pair_rewrite(self):
         result = llsc_rewriter.rewrite("ldaxr x0, [x1]\n stlxr w2, x3, [x1]")
@@ -206,6 +220,49 @@ class DepthTests(unittest.TestCase):
 
     def test_receipt_uses_integer_window(self):
         self.assertEqual(qa_receipt("out.apk", "a" * 64, "7")["window_seconds"], 7)
+
+    def test_adb_receipt_redacts_serial(self):
+        result = adb_receipt("C:/tmp/out.apk", [{"name": "launch", "status": "ok", "serial": "secret"}])
+        self.assertEqual(result["serial"], "REDACTED"); self.assertNotIn("secret", str(result))
+
+    def test_classic_zip_alignment(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "classic.zip"
+            with zipfile.ZipFile(path, "w", allowZip64=False) as z: z.writestr("classes.dex", b"x")
+            self.assertTrue(audit_classic_zip(path)["classic_zip"])
+
+    def test_macho_unencrypted_arm64_header(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "MachO"
+            header = bytearray(32); header[:] = __import__("struct").pack("<8I", 0xFEEDFACF, 0x0100000C, 0, 2, 1, 24, 0, 0)
+            command = __import__("struct").pack("<6I", 0x2C, 24, 0, 0, 0, 0)
+            path.write_bytes(header + command)
+            self.assertEqual(macho.inspect_macho(path)["cryptid"], 0)
+
+    def test_macho_encrypted_is_reported(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "MachO"
+            header = bytearray(32); header[:] = __import__("struct").pack("<8I", 0xFEEDFACF, 0x0100000C, 0, 2, 1, 24, 0, 0)
+            path.write_bytes(header + __import__("struct").pack("<6I", 0x2C, 24, 0, 0, 1, 0))
+            self.assertEqual(macho.inspect_macho(path)["status"], "encrypted")
+
+    def test_manifest_hashes_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td); data = b"payload"; (root / "a.bin").write_bytes(data)
+            digest = __import__("hashlib").sha256(data).hexdigest()
+            p = root / "manifest.json"; p.write_text(json.dumps({"protocol": 1, "files": [{"path": "a.bin", "bytes": len(data), "sha256": digest}]}), encoding="utf-8")
+            self.assertEqual(manifest.verify_manifest(p, root)["files"], 1)
+
+    def test_manifest_rejects_duplicate_key(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td); p = root / "manifest.json"; p.write_text('{"protocol":1,"protocol":1,"files":[]}', encoding="utf-8")
+            with self.assertRaises(ValueError): manifest.verify_manifest(p, root)
+
+    def test_compiler_command_selects_cache_wrapper(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "modules/06_build_verify_qa"))
+        import pipeline
+        self.assertEqual(pipeline.compiler_command(Path("a.cpp"), Path("a.o"))[0], "ccache")
+        self.assertEqual(pipeline.compiler_command(Path("a.cpp"), Path("a.o"), cache="none")[0], "c++")
 
     def test_onedir_audit_requires_python_payload(self):
         with tempfile.TemporaryDirectory() as td:
