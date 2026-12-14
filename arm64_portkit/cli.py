@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 from arm64_portkit.cleanroom import inspect_archive, load_policy
 from arm64_portkit.hygiene import scan_tree
@@ -30,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     receipt.add_argument("--expected-apk-sha256", required=True)
     receipt.add_argument("--window-seconds", type=int, default=10)
     args = parser.parse_args(argv)
+    result: dict[str, Any]
     if args.command == "donor-check":
         result = inspect_archive(args.archive, load_policy(args.policy))
     elif args.command == "shader-convert":
@@ -50,4 +52,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
