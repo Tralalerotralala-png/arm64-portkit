@@ -1,0 +1,2 @@
+# Build backend used by the editable CI install.
+setuptools==84.2.1

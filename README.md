@@ -20,6 +20,8 @@ their own lawful inputs and toolchains.
 ## Quick start
 
 ```text
+python -m pip install --requirement requirements-dev.lock
+python -m pip install --no-deps --no-build-isolation --editable .
 python -m unittest discover -s tests -v
 python -m arm64_portkit.cli hygiene .
 python -m arm64_portkit.cli shader-convert examples/fixtures/sample.msl build/sample.glsl
@@ -30,6 +32,10 @@ glslangValidator, readelf, gitleaks, Ninja and ccache are detected but never
 downloaded by the core package. See [ARCHITECTURE.md](ARCHITECTURE.md) for
 the adaptation boundaries and [modules/](modules/) for the five-section guide
 in every exportable module.
+
+The CI build dependencies are pinned in `requirements-dev.lock`. To refresh it,
+update `requirements-dev.in` and run `pip-compile --generate-hashes
+--allow-unsafe --output-file requirements-dev.lock requirements-dev.in`.
 
 ## Clean-room boundary
 
