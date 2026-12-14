@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: read
+  pull-requests: none
+  issues: none
 
 jobs:
   synthetic:
@@ -23,6 +25,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install .[dev]
       - name: Install mandatory verification tools
         shell: bash
         run: |
@@ -41,6 +49,8 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           command -v gitleaks
           gitleaks version
+      - name: Run mypy type check
+        run: mypy arm64_portkit tests
       - name: Run deterministic tests with non-zero discovery gate
         shell: bash
         run: |
