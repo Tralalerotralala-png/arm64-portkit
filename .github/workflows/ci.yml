@@ -27,6 +27,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Hosted runners may expose an unrelated Microsoft apt feed that
+          # intermittently returns 403. Disable only that feed for this
+          # ephemeral job; the Ubuntu package sources remain fail-closed.
+          for source in /etc/apt/sources.list.d/*microsoft*.list /etc/apt/sources.list.d/*microsoft*.sources; do
+            if [[ -e "$source" ]]; then sudo mv "$source" "${source}.disabled"; fi
+          done
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends g++ glslang-tools llvm
           command -v g++
