@@ -10,9 +10,14 @@ requires-python = ">=3.10"
 license = {file = "LICENSE"}
 dependencies = []
 
+[project.optional-dependencies]
+dev = [
+    "setuptools>=68",
+    "mypy>=1.8.0",
+]
+
 [project.scripts]
 portkit = "arm64_portkit.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["arm64_portkit*"]
-
