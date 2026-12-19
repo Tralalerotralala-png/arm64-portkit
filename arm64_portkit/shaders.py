@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import hashlib
+import os
+from pathlib import Path
 import re
+import tempfile
+import threading
 
 
 class ShaderError(ValueError):
@@ -9,6 +14,67 @@ class ShaderError(ValueError):
 
 GRAPHICS_RULES = ("S-1", "S-2", "S-3", "S-4", "S-5", "S-6", "S-7", "S-8")
 COMPUTE_RULES = ("C-1", "C-2", "C-3", "C-4", "C-5", "C-6", "C-7")
+_CACHE_LOCKS_GUARD = threading.Lock()
+_CACHE_LOCKS: dict[str, threading.Lock] = {}
+
+
+def _cache_lock(key: str) -> threading.Lock:
+    with _CACHE_LOCKS_GUARD:
+        lock = _CACHE_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _CACHE_LOCKS[key] = lock
+        return lock
+
+
+def translator_fingerprint() -> str:
+    """Return a deterministic SHA-256 over translator source and active rule sets."""
+    digest = hashlib.sha256()
+    digest.update(Path(__file__).read_bytes())
+    digest.update(b"\x00")
+    digest.update(",".join(GRAPHICS_RULES).encode("utf-8"))
+    digest.update(b"\x00")
+    digest.update(",".join(COMPUTE_RULES).encode("utf-8"))
+    return digest.hexdigest()
+
+
+def translate_cached(
+    source: str,
+    cache_dir: Path,
+    stage: str = "fragment",
+    *,
+    fingerprint: str | None = None,
+) -> tuple[str, bool]:
+    """Translate a shader through an atomic, race-free, fingerprint-keyed disk cache.
+
+    Returns ``(glsl_source, cache_hit)``.
+    """
+    if stage not in {"vertex", "fragment", "compute"}:
+        raise ShaderError("shader stage must be vertex, fragment, or compute")
+    active_fp = fingerprint or translator_fingerprint()
+    src_hash = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    key = hashlib.sha256(f"{active_fp}:{stage}:{src_hash}".encode("utf-8")).hexdigest()
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target = cache_dir / f"{stage}-{key}.glsl"
+
+    lock = _cache_lock(str(target.resolve()))
+    with lock:
+        if target.is_file():
+            return target.read_text(encoding="utf-8"), True
+        translated = convert_compute_text(source) if stage == "compute" else convert_text(source, stage)
+        fd, tmp_name = tempfile.mkstemp(prefix=f".{stage}-", suffix=".tmp", dir=cache_dir)
+        tmp_path = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                stream.write(translated)
+                stream.flush()
+                os.fsync(stream.fileno())
+            tmp_path.replace(target)
+        except Exception:
+            if tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
+            raise
+        return translated, False
 
 
 def convert_pair(vertex_source: str, fragment_source: str) -> tuple[str, str]:
@@ -104,4 +170,3 @@ def convert_compute_text(source: str) -> str:
         "precision highp float;\n" + storage
     )
     return preamble + text.rstrip() + "\n"
-

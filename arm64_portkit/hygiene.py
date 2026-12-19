@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 FORBIDDEN_EXTENSIONS = {".apk", ".ipa", ".dmg", ".so", ".dll", ".dylib", ".keystore", ".jks", ".pem", ".p12", ".pfx", ".ab", ".assets"}
@@ -32,4 +31,3 @@ def scan_tree(root: Path) -> dict:
             if term in text:
                 violations.append(f"sensitive-text:{rel}:{term}")
     return {"status": "ok" if not violations else "fail", "violations": violations, "files": len(folded)}
-
