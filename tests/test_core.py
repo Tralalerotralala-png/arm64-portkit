@@ -126,7 +126,8 @@ class CoreTests(unittest.TestCase):
             (root / "benign.txt").write_text("eyJ short string without dots", encoding="utf-8")
             self.assertEqual(scan_tree(root)["status"], "ok")
 
-            (root / "leak.txt").write_text("-----BEGIN RSA PRIVATE KEY-----\nabc\n", encoding="utf-8")
+            marker = "-----BEGIN " + "RSA PRIVATE KEY-----"
+            (root / "leak.txt").write_text(marker + "\nabc\n", encoding="utf-8")
             res = scan_tree(root)
             self.assertEqual(res["status"], "fail")
             self.assertTrue(any("PEM_PRIVATE_KEY" in v for v in res["violations"]))

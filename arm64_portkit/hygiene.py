@@ -47,4 +47,3 @@ def scan_tree(root: Path, max_text_bytes: int = MAX_TEXT_BYTES) -> dict:
             if JWT_RE.search(text):
                 violations.append(f"sensitive-text:{rel}:JWT")
     return {"status": "ok" if not violations else "fail", "violations": violations, "files": len(folded)}
-

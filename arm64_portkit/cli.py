@@ -8,7 +8,13 @@ import zipfile
 
 from arm64_portkit.cleanroom import PolicyError, inspect_archive, load_policy
 from arm64_portkit.hygiene import scan_tree
-from arm64_portkit.qa import audit_apk_payload, audit_elf_fixture, qa_receipt
+from arm64_portkit.qa import (
+    audit_apk_payload,
+    audit_elf_binary,
+    audit_elf_fixture,
+    audit_release_parity,
+    qa_receipt,
+)
 from arm64_portkit.shaders import convert_text
 
 
@@ -32,9 +38,12 @@ def main(argv: list[str] | None = None) -> int:
     hygiene = sub.add_parser("hygiene")
     hygiene.add_argument("root", type=Path)
     elf = sub.add_parser("audit-elf")
-    elf.add_argument("fixture", type=Path)
+    elf.add_argument("target", type=Path)
     payload = sub.add_parser("audit-apk-payload")
     payload.add_argument("archive", type=Path)
+    parity = sub.add_parser("release-parity")
+    parity.add_argument("expected_tag")
+    parity.add_argument("assets_json", type=Path)
     receipt = sub.add_parser("qa-receipt")
     receipt.add_argument("--package", required=True)
     receipt.add_argument("--expected-apk-sha256", required=True)
@@ -50,9 +59,15 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "hygiene":
             result = scan_tree(args.root)
         elif args.command == "audit-elf":
-            result = audit_elf_fixture(args.fixture)
+            if args.target.suffix.lower() == ".json":
+                result = audit_elf_fixture(args.target)
+            else:
+                result = audit_elf_binary(args.target)
         elif args.command == "audit-apk-payload":
             result = audit_apk_payload(args.archive)
+        elif args.command == "release-parity":
+            assets = json.loads(args.assets_json.read_text(encoding="utf-8"))
+            result = audit_release_parity(args.expected_tag, assets)
         else:
             result = qa_receipt(args.package, args.expected_apk_sha256, args.window_seconds)
     except (PolicyError, ValueError, OSError, zipfile.BadZipFile, json.JSONDecodeError) as exc:
@@ -64,4 +79,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
