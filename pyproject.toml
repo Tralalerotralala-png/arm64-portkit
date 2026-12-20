@@ -7,7 +7,8 @@ name = "arm64-portkit"
 version = "0.1.0"
 description = "Game-agnostic clean-room ARM64 Android porting and verification toolkit"
 requires-python = ">=3.10"
-license = {file = "LICENSE"}
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]
 dependencies = []
 
 [project.scripts]
