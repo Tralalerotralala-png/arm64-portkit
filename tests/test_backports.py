@@ -124,7 +124,7 @@ class BackportTests(unittest.TestCase):
 
     def test_large_apk_adb_install_commands(self):
         cmds = adb_install.build_large_apk_install_commands("/tmp/app-release.apk", serial="DEV123")
-        self.assertEqual(cmds[0], ["adb", "-s", "DEV123", "push", "/tmp/app-release.apk", "/data/local/tmp/app-release.apk"])
+        self.assertEqual(cmds[0], ["adb", "-s", "DEV123", "push", str(Path("/tmp/app-release.apk")), "/data/local/tmp/app-release.apk"])
         self.assertEqual(cmds[1], ["adb", "-s", "DEV123", "shell", "pm", "install", "-r", "/data/local/tmp/app-release.apk"])
         self.assertEqual(cmds[2], ["adb", "-s", "DEV123", "shell", "rm", "-f", "/data/local/tmp/app-release.apk"])
         with self.assertRaises(ValueError):
