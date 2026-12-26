@@ -48,3 +48,4 @@ this repository and audit generated release bundles before distribution.
 Support is voluntary support for general open-source development. Donations are
 optional and never required: [Ko-fi](https://ko-fi.com/jukenews).
 
+- **[GoFundMe](https://gofund.me/267a0abd9)** — help me pay for my medical bills (optional and never required).
